@@ -1,0 +1,14 @@
+# Template only. Replace the tunnel ID and credentials path on the server.
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json
+
+ingress:
+  - hostname: firelink.sagansa.id
+    service: http://127.0.0.1:8000
+    originRequest:
+      httpHostHeader: firelink.sagansa.id
+  - hostname: ingest.firelink.sagansa.id
+    service: http://127.0.0.1:8000
+    originRequest:
+      httpHostHeader: ingest.firelink.sagansa.id
+  - service: http_status:404

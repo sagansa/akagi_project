@@ -1,0 +1,30 @@
+[Unit]
+Description=FireLink local monitoring dashboard
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=firelink
+Group=firelink
+WorkingDirectory=/opt/firelink/local-web
+StateDirectory=firelink
+StateDirectoryMode=0750
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/firelink/local-web/server.py --host 127.0.0.1 --port 8000 --db /var/lib/firelink/events.sqlite3
+Restart=on-failure
+RestartSec=3
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

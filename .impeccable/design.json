@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T14:04:52Z",
+  "title": "Design System: FireLink",
+  "extensions": {
+    "typographyMeta": {
+      "display": {
+        "displayName": "Barlow Condensed",
+        "purpose": "FIRELINK wordmark and primary headings."
+      },
+      "body": {
+        "displayName": "System UI",
+        "purpose": "Operational copy, controls, and data labels."
+      }
+    },
+    "motion": [
+      {
+        "name": "rf-signal-pass",
+        "value": "900ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Draw one waveform sweep when a new generic RF frame is recorded; disabled by prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "900px" },
+      { "name": "mobile", "value": "620px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Refresh Button",
+      "kind": "button",
+      "refersTo": "button-refresh",
+      "description": "A local utility action that refreshes current device and event state.",
+      "html": "<button class=\"ds-refresh-button\" type=\"button\">Perbarui</button>",
+      "css": ".ds-refresh-button{min-height:36px;padding:0 14px;border:1px solid #696b1c;border-radius:6px;background:transparent;color:#eeff00;font:650 12px system-ui,sans-serif;cursor:pointer}.ds-refresh-button:hover{border-color:#eeff00;background:#24270a}.ds-refresh-button:focus-visible{outline:3px solid #eeff00;outline-offset:3px}"
+    },
+    {
+      "name": "Local Status Chip",
+      "kind": "chip",
+      "refersTo": "local-tag",
+      "description": "Shows that this screen is local-only; it does not imply that the ESP32 is online.",
+      "html": "<span class=\"ds-local-tag\"><span class=\"ds-dot\" aria-hidden=\"true\"></span>LOKAL</span>",
+      "css": ".ds-local-tag{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 11px;border:1px solid #656b00;border-radius:999px;color:#eeff00;font:750 11px system-ui,sans-serif;letter-spacing:.12em}.ds-dot{width:8px;height:8px;border-radius:50%;background:#eeff00}"
+    },
+    {
+      "name": "Latest Signal State",
+      "kind": "custom",
+      "refersTo": "latest-state",
+      "description": "A truthful generic RF state, never a fire claim before alarm-code matching.",
+      "html": "<p class=\"ds-signal-state\">Sinyal RF diterima</p>",
+      "css": ".ds-signal-state{display:inline-flex;width:fit-content;margin:0;padding:5px 9px;border:1px solid #696b1c;border-radius:4px;background:#24270a;color:#eeff00;font:750 10px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}"
+    },
+    {
+      "name": "Device Status Row",
+      "kind": "custom",
+      "refersTo": "device-row",
+      "description": "A text-led device/GPS/RF state separated by a quiet rule; color is supplemental.",
+      "html": "<div class=\"ds-device-row\"><span class=\"ds-dot\" aria-hidden=\"true\"></span><strong>ESP32</strong><span>Terhubung ke server lokal</span></div>",
+      "css": ".ds-device-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:68px;border-top:1px solid #292824;color:#f4f1e8;font:13px/1.5 system-ui,sans-serif}.ds-device-row>span:last-child{color:#b5b1a6;font-size:11px}.ds-dot{width:8px;height:8px;border-radius:50%;background:#eeff00}"
+    },
+    {
+      "name": "Signal Waveform",
+      "kind": "custom",
+      "refersTo": "signal-wave",
+      "description": "A single restrained RF signature motion attached to a newly received event.",
+      "html": "<svg class=\"ds-signal-wave\" viewBox=\"0 0 420 96\" aria-hidden=\"true\"><path d=\"M0 48H92l10-1 8 2 8-3 9 4 8-5 9 7 9-11 8 18 10-38 9 52 10-30 8 13 9-6h31l8-1 8 2 8-2 8 1h61\"/></svg>",
+      "css": ".ds-signal-wave{display:block;width:100%;max-width:420px;color:#eeff00}.ds-signal-wave path{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.ds-signal-wave.is-new path{stroke-dasharray:480;stroke-dashoffset:0;animation:ds-signal-pass 900ms cubic-bezier(.16,1,.3,1)}@keyframes ds-signal-pass{from{stroke-dashoffset:480}to{stroke-dashoffset:0}}@media(prefers-reduced-motion:reduce){.ds-signal-wave.is-new path{animation:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Sinyal Terbaca",
+    "overview": "FireLink carries the user's dark, high-contrast identity into an operational monitor. Signal and device state outrank atmosphere; generic RF frames remain visibly unverified until matched to the Daytech alarm.",
+    "keyCharacteristics": [
+      "Dark charcoal foundation with electric-yellow identity and restrained ember accents.",
+      "Status-first hierarchy with explicit source confidence and GPS availability.",
+      "Barlow Condensed display typography paired with system UI for operational copy.",
+      "One short waveform motion; reduced-motion preferences are respected."
+    ],
+    "rules": [
+      {
+        "name": "The Ember Is Not an Alarm Rule",
+        "body": "Generic RF frames use Signal Lime or neutral styling. Ember remains a non-status brand accent and never labels an RF frame's source.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep event source, GPS availability, and device heartbeat separate and explicit.",
+      "Do keep the dashboard local and free of external map tiles or cloud calls.",
+      "Do use text as well as color for device states."
+    ],
+    "donts": [
+      "Don't call an unmatched RF frame an alarm or a fire.",
+      "Don't restore a splash intro that delays status.",
+      "Don't use critical colors for an unverified signal."
+    ]
+  }
+}

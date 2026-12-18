@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101010" />
+    <title>FIRELINK — Pemantauan Lokal</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="wordmark" href="/" aria-label="FIRELINK beranda">FIRELINK<span class="wordmark-period">.</span></a>
+        <div class="topbar-right">
+          <span class="local-tag"><span class="status-dot status-dot--local"></span>LOKAL</span>
+          <span id="server-status" class="server-status" role="status" aria-live="polite">Menghubungkan ke server…</span>
+        </div>
+      </header>
+
+      <main id="main-content">
+        <section class="page-heading" aria-labelledby="page-title">
+          <div>
+            <h1 id="page-title">Pemantauan lokal</h1>
+            <p>Pantau sinyal RF yang diterima, kesehatan perangkat, dan koordinat GPS di jaringan ini.</p>
+            <button id="refresh-button" class="refresh-button" type="button">Perbarui</button>
+          </div>
+          <span class="scope-label">TANPA CLOUD · TANPA PETA INTERNET</span>
+        </section>
+
+        <section class="monitor-grid" aria-label="Status FireLink">
+          <article class="signal-panel" aria-labelledby="latest-title" aria-live="polite" aria-atomic="true">
+            <div class="signal-panel-head">
+              <h2>Sinyal terakhir</h2>
+              <span id="signal-age" class="signal-age">MENUNGGU</span>
+            </div>
+            <div class="signal-panel-content">
+              <div class="signal-copy">
+                <p id="latest-state" class="latest-state">Belum ada sinyal</p>
+                <h3 id="latest-title">Tekan TEST pada alarm untuk menguji penerimaan</h3>
+                <p id="latest-description" class="latest-description">Alarm tetap berbunyi mandiri. Dashboard ini hanya memantau sinyal yang diterima.</p>
+              </div>
+              <div id="signal-wave" class="signal-wave" aria-hidden="true">
+                <svg viewBox="0 0 420 96" role="presentation" focusable="false">
+                  <path class="wave-baseline" d="M0 48H420" />
+                  <path class="wave-trace" d="M0 48H92l10-1 8 2 8-3 9 4 8-5 9 7 9-11 8 18 10-38 9 52 10-30 8 13 9-6h31l8-1 8 2 8-2 8 1h61" />
+                  <path class="wave-tail" d="M340 48h80" />
+                </svg>
+                <span class="wave-caption">RF 433,92 MHz</span>
+              </div>
+            </div>
+            <div class="signal-details">
+              <div class="detail-cell">
+                <span class="detail-label">Waktu diterima</span>
+                <strong id="latest-time">—</strong>
+              </div>
+              <div class="detail-cell">
+                <span class="detail-label">Kode RF</span>
+                <strong id="latest-code">Belum tersedia</strong>
+              </div>
+              <div class="detail-cell detail-cell--location">
+                <span class="detail-label">Koordinat terakhir</span>
+                <strong id="latest-location">Lokasi belum tersedia</strong>
+              </div>
+            </div>
+          </article>
+
+          <aside class="device-panel" aria-labelledby="device-title">
+            <div class="panel-heading">
+              <h2 id="device-title">Status perangkat</h2>
+              <span id="device-count" class="panel-count">0 perangkat</span>
+            </div>
+            <ul class="device-list">
+              <li class="device-row">
+                <span id="esp32-dot" class="status-dot status-dot--unknown" aria-hidden="true"></span>
+                <div class="device-copy">
+                  <strong>ESP32</strong>
+                  <span id="esp32-state">Menunggu heartbeat</span>
+                </div>
+                <span id="esp32-age" class="device-meta">—</span>
+              </li>
+              <li class="device-row">
+                <span id="gps-dot" class="status-dot status-dot--unknown" aria-hidden="true"></span>
+                <div class="device-copy">
+                  <strong>GPS NEO‑6M</strong>
+                  <span id="gps-state">Menunggu data GPS</span>
+                </div>
+                <span id="gps-age" class="device-meta">—</span>
+              </li>
+              <li class="device-row">
+                <span id="rf-dot" class="status-dot status-dot--unknown" aria-hidden="true"></span>
+                <div class="device-copy">
+                  <strong>Penerimaan RF</strong>
+                  <span id="rf-state">Belum ada sinyal</span>
+                </div>
+                <span id="rf-age" class="device-meta">—</span>
+              </li>
+            </ul>
+            <p class="device-footnote">Status ESP32 berdasarkan heartbeat terakhir. Status GPS dan RF hanya menunjukkan data yang benar-benar diterima.</p>
+          </aside>
+        </section>
+
+        <section class="event-section" aria-labelledby="events-title">
+          <div class="section-heading">
+            <div>
+              <h2 id="events-title">Riwayat sinyal</h2>
+              <p id="events-summary">Belum ada kejadian tercatat.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Waktu diterima</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Kode RF</th>
+                  <th scope="col">Protokol</th>
+                  <th scope="col">Koordinat</th>
+                </tr>
+              </thead>
+              <tbody id="events-body">
+                <tr class="empty-row">
+                  <td colspan="5">Belum ada sinyal. Tekan tombol TEST pada alarm untuk uji penerimaan.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer class="page-footer">
+          <span>FireLink · prototipe pemantauan lokal</span>
+          <span>Alarm asap tetap menjadi perangkat keselamatan utama.</span>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>
