@@ -33,6 +33,7 @@ const elements = {
   historyStatus: document.getElementById("history-status"),
   historyPrev: document.getElementById("history-prev"),
   historyNext: document.getElementById("history-next"),
+  soundToggle: document.getElementById("sound-toggle"),
 };
 
 let latestEventId = null;
@@ -118,6 +119,47 @@ function setLocationLink(element, item) {
   element.append(created);
 }
 
+// --- Notification chime (Web Audio, no external assets) ---
+// Browsers only allow audio after a user gesture, so the context is
+// created/resumed on the first interaction and kept for later beeps.
+let audioContext = null;
+let soundEnabled = localStorage.getItem("firelink-sound") !== "off";
+
+function ensureAudioContext() {
+  if (!soundEnabled) return null;
+  if (audioContext === null) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    audioContext = new Ctx();
+  }
+  if (audioContext.state === "suspended") audioContext.resume();
+  return audioContext;
+}
+
+function playNotificationChime() {
+  const ctx = ensureAudioContext();
+  if (!ctx || ctx.state !== "running") return;
+  const now = ctx.currentTime;
+  [880, 1174.7].forEach((frequency, index) => {  // two-note chirp
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = frequency;
+    const start = now + index * 0.18;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(0.25, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
+    oscillator.connect(gain).connect(ctx.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.16);
+  });
+}
+
+function renderSoundToggle() {
+  setText(elements.soundToggle, soundEnabled ? "Suara: aktif" : "Suara: mati");
+  elements.soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+}
+
 function findDevice(devices) {
   return devices.find((device) => device.device_id === DEVICE_ID) || devices[0] || null;
 }
@@ -177,12 +219,14 @@ function renderLatestEvent(event) {
   setText(elements.rfState, "Sinyal terakhir diterima");
   setText(elements.rfAge, formatAge(event.received_at));
 
+  const previousEventId = latestEventId;
   if (event.event_id && event.event_id !== latestEventId) {
     elements.signalWave.classList.remove("is-new");
     void elements.signalWave.offsetWidth;
     elements.signalWave.classList.add("is-new");
     window.setTimeout(() => elements.signalWave.classList.remove("is-new"), 1000);
     latestEventId = event.event_id;
+    if (previousEventId !== null) playNotificationChime();  // skip the initial load
   }
 }
 
@@ -327,5 +371,13 @@ elements.historyNext.addEventListener("click", () => {
     loadHistory().catch(() => {});
   }
 });
+elements.soundToggle.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  localStorage.setItem("firelink-sound", soundEnabled ? "on" : "off");
+  renderSoundToggle();
+  if (soundEnabled) ensureAudioContext();  // the click also unlocks audio
+});
+renderSoundToggle();
+document.addEventListener("pointerdown", () => ensureAudioContext(), { once: true });
 loadDashboard();
 window.setInterval(loadDashboard, POLL_INTERVAL_MS);
