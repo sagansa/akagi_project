@@ -22,12 +22,25 @@ const elements = {
   rfState: document.getElementById("rf-state"),
   rfAge: document.getElementById("rf-age"),
   eventsSummary: document.getElementById("events-summary"),
-  eventsBody: document.getElementById("events-body"),
   refreshButton: document.getElementById("refresh-button"),
+  tabDashboard: document.getElementById("tab-dashboard"),
+  tabRiwayat: document.getElementById("tab-riwayat"),
+  dashboardView: document.getElementById("dashboard-view"),
+  historyView: document.getElementById("history-view"),
+  openHistory: document.getElementById("open-history"),
+  historyBody: document.getElementById("history-body"),
+  historySummary: document.getElementById("history-summary"),
+  historyStatus: document.getElementById("history-status"),
+  historyPrev: document.getElementById("history-prev"),
+  historyNext: document.getElementById("history-next"),
 };
 
 let latestEventId = null;
 let refreshing = false;
+let activeTab = "dashboard";
+let historyPage = 1;
+let historyPages = 1;
+const HISTORY_PAGE_SIZE = 25;
 
 function setText(element, value) {
   if (element.textContent !== value) element.textContent = value;
@@ -63,14 +76,46 @@ function formatAge(value) {
   return formatTime(value);
 }
 
+// Prototype default while the GPS module is not installed: the monitored
+// site's coordinates. Every displayed location links to Google Maps.
+const DEFAULT_COORDINATES = {
+  latitude: -6.201236634139627,
+  longitude: 106.79802373772011,
+};
+
 function hasCoordinates(item) {
   return item && item.gps_fix === true &&
     Number.isFinite(item.latitude) && Number.isFinite(item.longitude);
 }
 
-function formatCoordinates(item) {
-  if (!hasCoordinates(item)) return "Lokasi belum tersedia";
-  return item.latitude.toFixed(5) + ", " + item.longitude.toFixed(5);
+function locationFor(item) {
+  return hasCoordinates(item) ? item : DEFAULT_COORDINATES;
+}
+
+function googleMapsUrl(coords) {
+  return "https://www.google.com/maps/search/?api=1&query=" +
+    coords.latitude + "," + coords.longitude;
+}
+
+function setLocationLink(element, item) {
+  const coords = locationFor(item);
+  const text = coords.latitude.toFixed(5) + ", " + coords.longitude.toFixed(5);
+  const href = googleMapsUrl(coords);
+  const link = element.querySelector("a");
+  if (link) {
+    link.href = href;
+    link.textContent = text;
+    return;
+  }
+  element.replaceChildren();
+  const created = document.createElement("a");
+  created.className = "location-link";
+  created.href = href;
+  created.target = "_blank";
+  created.rel = "noopener";
+  created.title = "Buka di Google Maps";
+  created.textContent = text;
+  element.append(created);
 }
 
 function findDevice(devices) {
@@ -99,7 +144,7 @@ function renderDeviceStatus(devices) {
 
   const hasFix = device.gps_fix === true;
   setDot(elements.gpsDot, hasFix ? "fixed" : "no-fix");
-  setText(elements.gpsState, hasFix ? formatCoordinates(device) : "Lokasi belum tersedia");
+  setLocationLink(elements.gpsState, device);
   setText(elements.gpsAge, formatAge(device.last_seen));
 }
 
@@ -111,7 +156,7 @@ function renderLatestEvent(event) {
     setText(elements.latestDescription, "Alarm tetap berbunyi mandiri. Dashboard ini hanya memantau sinyal yang diterima.");
     setText(elements.latestTime, "—");
     setText(elements.latestCode, "Belum tersedia");
-    setText(elements.latestLocation, "Lokasi belum tersedia");
+    setLocationLink(elements.latestLocation, null);
     setText(elements.signalAge, "MENUNGGU");
     setDot(elements.rfDot, "unknown");
     setText(elements.rfState, "Belum ada sinyal");
@@ -123,10 +168,10 @@ function renderLatestEvent(event) {
   elements.latestState.dataset.state = "received";
   setText(elements.latestState, "Sinyal RF diterima");
   setText(elements.latestTitle, "Sinyal RF diterima");
-  setText(elements.latestDescription, "Sinyal RF tercatat secara lokal. Sumber belum dicocokkan dengan alarm Daytech.");
+  setText(elements.latestDescription, "Pola sinyal cocok dengan sidik jari alarm Daytech (protokol lengkap masih dalam penelitian).");
   setText(elements.latestTime, formatTime(event.received_at));
   setText(elements.latestCode, event.rf_code || "Tidak terdekode");
-  setText(elements.latestLocation, formatCoordinates(event));
+  setLocationLink(elements.latestLocation, event);
   setText(elements.signalAge, formatAge(event.received_at).toUpperCase());
   setDot(elements.rfDot, "received");
   setText(elements.rfState, "Sinyal terakhir diterima");
@@ -154,15 +199,18 @@ function makeEventKindCell(event) {
   label.className = "event-kind";
   label.textContent = event.event_kind === "unknown"
     ? "Sinyal RF diterima · belum terklasifikasi"
-    : "Sinyal RF diterima · sumber belum dicocokkan";
+    : "Sinyal RF diterima · pola cocok alarm Daytech";
   cell.append(label);
   return cell;
 }
 
-function renderEvents(events) {
-  elements.eventsBody.replaceChildren();
-  setText(elements.eventsSummary, events.length + " kejadian tercatat.");
+function renderEventsSummary(total) {
+  setText(elements.eventsSummary,
+    total > 0 ? total + " kejadian tercatat." : "Belum ada kejadian tercatat.");
+}
 
+function renderHistoryTable(events) {
+  elements.historyBody.replaceChildren();
   if (events.length === 0) {
     const row = document.createElement("tr");
     row.className = "empty-row";
@@ -170,24 +218,62 @@ function renderEvents(events) {
     cell.colSpan = 5;
     cell.textContent = "Belum ada sinyal. Tekan tombol TEST pada alarm untuk uji penerimaan.";
     row.append(cell);
-    elements.eventsBody.append(row);
-    renderLatestEvent(null);
+    elements.historyBody.append(row);
     return;
   }
 
   events.forEach((event) => {
     const row = document.createElement("tr");
+    const locationCell = document.createElement("td");
+    setLocationLink(locationCell, event);
     row.append(
       makeCell(formatTime(event.received_at)),
       makeEventKindCell(event),
       makeCell(event.rf_code || "Tidak terdekode"),
       makeCell(event.rf_protocol == null ? "—" : String(event.rf_protocol)),
-      makeCell(formatCoordinates(event)),
+      locationCell,
     );
-    elements.eventsBody.append(row);
+    elements.historyBody.append(row);
   });
+}
 
-  renderLatestEvent(events[0]);
+function renderHistoryMeta(meta) {
+  historyPages = meta.pages;
+  setText(elements.historySummary,
+    meta.total > 0 ? meta.total + " kejadian tercatat." : "Belum ada kejadian tercatat.");
+  setText(elements.historyStatus, "Halaman " + meta.page + " dari " + meta.pages);
+  elements.historyPrev.disabled = meta.page <= 1;
+  elements.historyNext.disabled = meta.page >= meta.pages;
+}
+
+async function loadHistory() {
+  const response = await fetchJson(
+    "/api/events?limit=" + HISTORY_PAGE_SIZE + "&page=" + historyPage);
+  const events = Array.isArray(response.events) ? response.events : [];
+  const meta = {
+    total: Number.isFinite(response.total) ? response.total : events.length,
+    page: Number.isFinite(response.page) ? response.page : historyPage,
+    pages: Number.isFinite(response.pages) && response.pages >= 1 ? response.pages : 1,
+  };
+  if (historyPage > meta.pages) {  // entries were removed; clamp to the last page
+    historyPage = meta.pages;
+    return loadHistory();
+  }
+  renderHistoryTable(events);
+  renderHistoryMeta(meta);
+}
+
+function setTab(tab) {
+  if (activeTab === tab) return;
+  activeTab = tab;
+  const history = tab === "riwayat";
+  elements.tabDashboard.classList.toggle("is-active", !history);
+  elements.tabRiwayat.classList.toggle("is-active", history);
+  elements.tabDashboard.setAttribute("aria-selected", String(!history));
+  elements.tabRiwayat.setAttribute("aria-selected", String(history));
+  elements.dashboardView.hidden = history;
+  elements.historyView.hidden = !history;
+  if (history) loadHistory().catch(() => {});
 }
 
 async function fetchJson(path) {
@@ -203,13 +289,15 @@ async function loadDashboard() {
   try {
     const [statusData, eventData] = await Promise.all([
       fetchJson("/api/status"),
-      fetchJson("/api/events?limit=50"),
+      fetchJson("/api/events?limit=1"),
     ]);
     const devices = Array.isArray(statusData.devices) ? statusData.devices : [];
     const events = Array.isArray(eventData.events) ? eventData.events : [];
     setText(elements.serverStatus, "Server lokal terhubung");
     renderDeviceStatus(devices);
-    renderEvents(events);
+    renderLatestEvent(events[0] || null);
+    renderEventsSummary(Number.isFinite(eventData.total) ? eventData.total : events.length);
+    if (activeTab === "riwayat") await loadHistory();
   } catch (error) {
     setText(elements.serverStatus, "Server lokal tidak merespons");
     setText(elements.deviceCount, "Status tidak tersedia");
@@ -224,5 +312,20 @@ async function loadDashboard() {
 }
 
 elements.refreshButton.addEventListener("click", loadDashboard);
+elements.tabDashboard.addEventListener("click", () => setTab("dashboard"));
+elements.tabRiwayat.addEventListener("click", () => setTab("riwayat"));
+elements.openHistory.addEventListener("click", () => setTab("riwayat"));
+elements.historyPrev.addEventListener("click", () => {
+  if (historyPage > 1) {
+    historyPage -= 1;
+    loadHistory().catch(() => {});
+  }
+});
+elements.historyNext.addEventListener("click", () => {
+  if (historyPage < historyPages) {
+    historyPage += 1;
+    loadHistory().catch(() => {});
+  }
+});
 loadDashboard();
 window.setInterval(loadDashboard, POLL_INTERVAL_MS);

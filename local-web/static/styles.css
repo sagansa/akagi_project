@@ -64,6 +64,10 @@ button, a { font: inherit; }
 
 a { color: inherit; }
 
+.location-link { text-decoration: none; }
+
+.location-link:hover { text-decoration: underline; }
+
 button:focus-visible,
 a:focus-visible {
   outline: 3px solid var(--acid);
@@ -401,6 +405,93 @@ h1 {
 }
 
 .refresh-button:disabled { opacity: 0.55; cursor: wait; }
+
+[hidden] { display: none !important; }
+
+.tab-bar {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.tab-button {
+  min-height: 34px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "Barlow Condensed", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.tab-button.is-active {
+  border-color: var(--acid);
+  background: var(--acid);
+  color: #111010;
+}
+
+.events-link-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.link-button {
+  border: none;
+  background: transparent;
+  color: var(--acid);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.link-button:hover { text-decoration: underline; }
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0 20px;
+}
+
+.page-button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-family: "Barlow Condensed", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.page-button:hover:not(:disabled) {
+  border-color: var(--acid);
+  background: #24270a;
+}
+
+.page-button:disabled { opacity: 0.4; cursor: default; }
+
+.history-status { color: var(--muted); font-size: 12px; }
 
 .table-wrap { overflow-x: auto; }
 

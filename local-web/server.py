@@ -307,7 +307,8 @@ def create_server(db_path, host="127.0.0.1", port=0, static_dir=None, clock=None
         def _get_events(self, query):
             params = parse_qs(query, keep_blank_values=True)
             limit_values = params.get("limit", [str(DEFAULT_EVENT_LIMIT)])
-            if len(limit_values) != 1:
+            page_values = params.get("page", ["1"])
+            if len(limit_values) != 1 or len(page_values) != 1:
                 self._send_json(400, {"error": "invalid limit"})
                 return
             try:
@@ -315,18 +316,28 @@ def create_server(db_path, host="127.0.0.1", port=0, static_dir=None, clock=None
             except (TypeError, ValueError):
                 self._send_json(400, {"error": "invalid limit"})
                 return
+            try:
+                page = int(page_values[0])
+            except (TypeError, ValueError):
+                self._send_json(400, {"error": "invalid page"})
+                return
             if limit < 1 or limit > MAX_EVENT_LIMIT:
                 self._send_json(400, {"error": "invalid limit"})
                 return
+            if page < 1:
+                self._send_json(400, {"error": "invalid page"})
+                return
+            offset = (page - 1) * limit
             connection = self._connection()
             try:
                 rows = connection.execute(
                     """SELECT event_id, device_id, event_kind, rf_code, rf_protocol,
                               rf_bit_length, latitude, longitude, gps_fix,
                               device_uptime_ms, received_at
-                       FROM events ORDER BY id DESC LIMIT ?""",
-                    (limit,),
+                       FROM events ORDER BY id DESC LIMIT ? OFFSET ?""",
+                    (limit, offset),
                 ).fetchall()
+                total = connection.execute("SELECT COUNT(*) FROM events").fetchone()[0]
             except sqlite3.Error:
                 self._send_json(500, {"error": "server error"})
                 return
@@ -337,7 +348,13 @@ def create_server(db_path, host="127.0.0.1", port=0, static_dir=None, clock=None
                 event = dict(row)
                 event["gps_fix"] = bool(event["gps_fix"])
                 events.append(event)
-            self._send_json(200, {"events": events})
+            self._send_json(200, {
+                "events": events,
+                "total": total,
+                "page": page,
+                "pages": max(1, (total + limit - 1) // limit),
+                "limit": limit,
+            })
 
         def _get_status(self):
             connection = self._connection()

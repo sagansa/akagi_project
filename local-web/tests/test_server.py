@@ -185,6 +185,31 @@ class LocalServerTests(unittest.TestCase):
             self.assertEqual(status, 400)
             self.assertEqual(self.decode_json(payload), {"error": "invalid limit"})
 
+    def test_event_listing_supports_pagination(self):
+        for index in range(3):
+            self.clock.value += timedelta(seconds=1)
+            self.post_json("/api/events", self.valid_event(event_id="event-" + str(index)))
+
+        status, _, payload = self.request("GET", "/api/events?limit=2&page=1")
+        result = self.decode_json(payload)
+        self.assertEqual(status, 200)
+        self.assertEqual([event["event_id"] for event in result["events"]],
+                         ["event-2", "event-1"])
+        self.assertEqual(result["total"], 3)
+        self.assertEqual(result["pages"], 2)
+        self.assertEqual(result["page"], 1)
+
+        status, _, payload = self.request("GET", "/api/events?limit=2&page=2")
+        result = self.decode_json(payload)
+        self.assertEqual(status, 200)
+        self.assertEqual([event["event_id"] for event in result["events"]], ["event-0"])
+        self.assertEqual(result["pages"], 2)
+
+        for invalid_page in ("0", "-1", "abc"):
+            status, _, payload = self.request("GET", "/api/events?limit=2&page=" + invalid_page)
+            self.assertEqual(status, 400)
+            self.assertEqual(self.decode_json(payload), {"error": "invalid page"})
+
     def test_static_assets_are_served_and_traversal_is_not(self):
         status, headers, payload = self.request("GET", "/")
         self.assertEqual(status, 200)

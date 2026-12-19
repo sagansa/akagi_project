@@ -28,7 +28,13 @@
           <span class="scope-label">TANPA CLOUD · TANPA PETA INTERNET</span>
         </section>
 
-        <section class="monitor-grid" aria-label="Status FireLink">
+        <nav class="tab-bar" role="tablist" aria-label="Tampilan FireLink">
+          <button id="tab-dashboard" class="tab-button is-active" type="button" role="tab" aria-selected="true" aria-controls="dashboard-view">Dashboard</button>
+          <button id="tab-riwayat" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="history-view">Riwayat sinyal</button>
+        </nav>
+
+        <div id="dashboard-view" role="tabpanel" aria-label="Status saat ini">
+          <section class="monitor-grid" aria-label="Status FireLink">
           <article class="signal-panel" aria-labelledby="latest-title" aria-live="polite" aria-atomic="true">
             <div class="signal-panel-head">
               <h2>Sinyal terakhir</h2>
@@ -100,11 +106,17 @@
           </aside>
         </section>
 
-        <section class="event-section" aria-labelledby="events-title">
+          <div class="events-link-line">
+            <span id="events-summary">Belum ada kejadian tercatat.</span>
+            <button id="open-history" class="link-button" type="button">Lihat riwayat →</button>
+          </div>
+        </div>
+
+        <section id="history-view" class="event-section" role="tabpanel" aria-labelledby="events-title" hidden>
           <div class="section-heading">
             <div>
               <h2 id="events-title">Riwayat sinyal</h2>
-              <p id="events-summary">Belum ada kejadian tercatat.</p>
+              <p id="history-summary">Belum ada kejadian tercatat.</p>
             </div>
           </div>
           <div class="table-wrap">
@@ -118,13 +130,18 @@
                   <th scope="col">Koordinat</th>
                 </tr>
               </thead>
-              <tbody id="events-body">
+              <tbody id="history-body">
                 <tr class="empty-row">
                   <td colspan="5">Belum ada sinyal. Tekan tombol TEST pada alarm untuk uji penerimaan.</td>
                 </tr>
               </tbody>
             </table>
           </div>
+          <nav class="pagination" aria-label="Navigasi riwayat">
+            <button id="history-prev" class="page-button" type="button" disabled>‹ Sebelumnya</button>
+            <span id="history-status" class="history-status">Halaman 1 dari 1</span>
+            <button id="history-next" class="page-button" type="button" disabled>Berikutnya ›</button>
+          </nav>
         </section>
 
         <footer class="page-footer">

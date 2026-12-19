@@ -54,7 +54,10 @@ class DashboardAssetTests(unittest.TestCase):
         self.assertIn(b"/api/status", body)
         self.assertIn(b"/api/events", body)
         self.assertNotIn(b"http://", body)
-        self.assertNotIn(b"https://", body)
+        # Local-only assets: the single permitted external reference is the
+        # Google Maps hyperlink the location cells open on click.
+        self.assertEqual(body.count(b"https://"), 1)
+        self.assertIn(b"https://www.google.com/maps/search/?api=1&query=", body)
 
     def test_received_rf_copy_does_not_claim_alarm_source_before_matching(self):
         status, body = self.get("/app.js")

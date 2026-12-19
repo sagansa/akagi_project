@@ -2,5 +2,6 @@ __pycache__/
 *.py[cod]
 /local-web/events.sqlite3
 /firmware/FireLinkLocal/secrets.h
+/backups/
 /.impeccable/review/
 /.impeccable/mocks/
