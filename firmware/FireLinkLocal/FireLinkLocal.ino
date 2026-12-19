@@ -31,6 +31,8 @@ constexpr uint32_t HTTP_RETRY_INTERVAL_MS = 5000;
 constexpr uint32_t TIME_SYNC_RETRY_INTERVAL_MS = 60000;
 constexpr time_t MIN_VALID_TLS_TIME = 1704067200;
 constexpr uint32_t RF_DEBOUNCE_MS = 10000;  // one event per TEST press
+constexpr uint32_t RF_BOOT_QUIET_MS = 3000;          // boot transients look like RF
+constexpr uint32_t RF_PPM_EVENT_INTERVAL_MS = 60000;  // background P frames: max 1/min
 
 // RF capture engine constants (engine proven in the RFProbe sketch).
 // RCSwitch cannot decode this alarm: the confirmed Daytech TEST burst is
@@ -96,6 +98,8 @@ bool wifiConnectStarted = false;
 bool timeSyncStarted = false;
 uint32_t lastTimeSyncAttemptMs = 0;
 bool hasRfTrigger = false;
+bool hasLastPpmEvent = false;
+uint32_t lastPpmEventMs = 0;
 
 bool gpsHasFix() {
   return gpsPosition.hasFix && (millis() - lastValidGpsFixMs) <= GPS_FIX_TIMEOUT_MS;
@@ -471,9 +475,11 @@ bool matchDaytechFingerprint(String &fingerprint, unsigned int &symbols) {
 }
 
 void finishRfBurst() {
-  if (s_burstLen >= RF_MIN_BURST_PULSES) {
-    const uint32_t nowMs = millis();
-    const bool txOverlap = (s_txGuardActive && s_txGuardStartMs <= nowMs) ||
+  // Bursts in the first seconds after boot are power/Wi-Fi transients,
+  // not real RF.
+  if (s_burstLen >= RF_MIN_BURST_PULSES && millis() >= RF_BOOT_QUIET_MS) {
+    const uint32_t now = millis();
+    const bool txOverlap = (s_txGuardActive && s_txGuardStartMs <= now) ||
                            s_txGuardEndMs >= s_burstStartMs;
     if (txOverlap) {  // captured during Wi-Fi TX: broadband EMI noise
       Serial.println("RF burst discarded: overlaps Wi-Fi transmission.");
@@ -483,18 +489,30 @@ void finishRfBurst() {
     String fingerprint;
     unsigned int symbols = 0;
     if (matchDaytechFingerprint(fingerprint, symbols)) {
-      const uint32_t now = millis();
-      if (!hasRfTrigger || (now - lastRfTriggerMs) >= RF_DEBOUNCE_MS) {
+      // Pulse-distance frames also arrive while nobody pressed TEST
+      // (supervision frames or ambient noise), so they are rate limited;
+      // slot-train frames (S) have only ever shown up on TEST presses.
+      const bool pulseDistance = fingerprint.startsWith("P");
+      const bool debounced = hasRfTrigger && (now - lastRfTriggerMs) < RF_DEBOUNCE_MS;
+      const bool rateLimited = pulseDistance && hasLastPpmEvent &&
+                               (now - lastPpmEventMs) < RF_PPM_EVENT_INTERVAL_MS;
+      if (pulseDistance) {
+        hasLastPpmEvent = true;
+        lastPpmEventMs = now;
+      }
+      if (debounced || rateLimited) {
+        Serial.print("Daytech signal matched (");
+        Serial.print(fingerprint);
+        Serial.println(rateLimited
+          ? "); logged only (background-frame rate limit)."
+          : "); suppressed by debounce.");
+      } else {
         hasRfTrigger = true;
         lastRfTriggerMs = now;
         Serial.print("Daytech signal matched (");
         Serial.print(fingerprint);
         Serial.println("); event queued.");
         enqueueEvent(makeEventPayload(fingerprint, symbols));
-      } else {
-        Serial.print("Daytech signal matched (");
-        Serial.print(fingerprint);
-        Serial.println("); suppressed by debounce.");
       }
     }
   }
